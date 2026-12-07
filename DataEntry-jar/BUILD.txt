@@ -1,5 +1,6 @@
 Note: This folder is independent from the rest of the repo.
 Copy or download this folder separately before building.
+Prebuilt DataEntry.jar is also available in the Releases section.
 
 Requirements:
 - Kotlin compiler (kotlinc)
