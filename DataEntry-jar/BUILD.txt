@@ -1,0 +1,12 @@
+Note: This folder is independent from the rest of the repo.
+Copy or download this folder separately before building.
+
+Requirements:
+- Kotlin compiler (kotlinc)
+- Java 17 or newer
+
+Build:
+kotlinc DataEntry.kt -include-runtime -d DataEntry.jar
+
+Run:
+java -jar DataEntry.jar
