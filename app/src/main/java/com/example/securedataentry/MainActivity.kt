@@ -56,10 +56,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -68,7 +70,39 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val vault = Vault(File(filesDir, DB_FILE))
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(primary = androidx.compose.ui.graphics.Color(0xFF90CAF9), secondary = androidx.compose.ui.graphics.Color(0xFF80CBC4), surfaceContainerLow = androidx.compose.ui.graphics.Color(0xFF1C1F24))) {
+            MaterialTheme(
+                colorScheme = androidx.compose.material3.lightColorScheme(
+                    primary = androidx.compose.ui.graphics.Color(0xFFE65100),
+                    onPrimary = androidx.compose.ui.graphics.Color(0xFFFFFFFF),
+                    secondary = androidx.compose.ui.graphics.Color(0xFFFFB74D),
+                    onSecondary = androidx.compose.ui.graphics.Color(0xFF3E2723),
+                    background = androidx.compose.ui.graphics.Color(0xFFFFF8EE),
+                    onBackground = androidx.compose.ui.graphics.Color(0xFF3E2723),
+                    surface = androidx.compose.ui.graphics.Color(0xFFFFFBF5),
+                    onSurface = androidx.compose.ui.graphics.Color(0xFF3E2723),
+                    surfaceContainerLow = androidx.compose.ui.graphics.Color(0xFFFFFFFF),
+                    outline = androidx.compose.ui.graphics.Color(0xFFFFB74D),
+                    error = androidx.compose.ui.graphics.Color(0xFFB71C1C)
+                ),
+                typography = androidx.compose.material3.Typography(
+                    headlineMedium = androidx.compose.ui.text.TextStyle(
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        fontSize = 26.sp
+                    ),
+                    titleMedium = androidx.compose.ui.text.TextStyle(
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                        fontSize = 17.sp
+                    ),
+                    bodySmall = androidx.compose.ui.text.TextStyle(
+                        fontSize = 13.sp
+                    )
+                ),
+                shapes = androidx.compose.material3.Shapes(
+                    small = RoundedCornerShape(12.dp),
+                    medium = RoundedCornerShape(16.dp),
+                    large = RoundedCornerShape(24.dp)
+                )
+            ) {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     App(vault)
                 }
@@ -195,6 +229,8 @@ fun HomeScreen(
     var showStats by remember { mutableStateOf(false) }
     var showPassword by remember { mutableStateOf(false) }
     var showExportWarning by remember { mutableStateOf(false) }
+    val recentChanges = remember { mutableStateListOf<String>() }
+    var showRecent by remember { mutableStateOf(false) }
 
     fun toast(msg: String) { scope.launch { snackbar.showSnackbar(msg) } }
     fun persist() = vault.save(rows, password)
@@ -207,7 +243,10 @@ fun HomeScreen(
             if (text == null) {
                 toast("Could not read the file.")
             } else {
+                val beforeCount = rows.size
                 val (added, problems) = importRows(text, rows)
+                val importedNames = rows.drop(beforeCount).map { it[0] }
+                if (added > 0) addRecentChange(recentChanges, "Imported $added record(s)" + importedNames.joinToString("") { "\n  " + it })
                 if (added > 0) persist()
                 toast(
                     "Imported $added record(s)." +
@@ -238,6 +277,7 @@ fun HomeScreen(
             rows = rows,
             index = editing,
             onSave = { row ->
+                addRecentChange(recentChanges, (if (editing == -1) "Added: " else "Edited: ") + row[0])
                 if (editing == -1) rows.add(row) else rows[editing] = row
                 persist()
                 form = null
@@ -248,14 +288,14 @@ fun HomeScreen(
     } else {
         val q = query.trim().lowercase()
         val shown = rows.withIndex().filter { iv ->
-            q.isEmpty() || iv.value.any { it.lowercase().contains(q) }
+            q.isEmpty() || (if (q.length <= 3 && q.all { it.isDigit() }) iv.value.getOrNull(1) == q else iv.value.any { it.lowercase().contains(q) })
         }
 
         Scaffold(
             snackbarHost = { SnackbarHost(snackbar) },
             topBar = {
                 TopAppBar(
-                    title = { Text("SecureDataEntry 1.1") },
+                    title = { Text("Last 5 changes ›", modifier = Modifier.clickable { showRecent = true }) },
                     actions = {
                         Box {
                             IconButton(onClick = { menuOpen = true }) {
@@ -322,6 +362,7 @@ fun HomeScreen(
             text = { Text("${rows[idx][0]} will be deleted permanently.") },
             confirmButton = {
                 TextButton(onClick = {
+                    addRecentChange(recentChanges, "Deleted: " + rows[idx][0])
                     rows.removeAt(idx)
                     persist()
                     deleteIndex = null
@@ -347,15 +388,17 @@ fun HomeScreen(
         )
     }
 
+    if (showRecent) RecentChangesDialog(changes = recentChanges) { showRecent = false }
     if (showStats) {
         val ages = rows.mapNotNull { it[1].toIntOrNull() }
         val domains = rows.map { it[4].substringAfter("@", "") }.filter { it.isNotEmpty() }
             .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(3)
         AlertDialog(
+            modifier = Modifier.fillMaxWidth(0.95f),
             onDismissRequest = { showStats = false },
             title = { Text("Statistics") },
             text = {
-                Column {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                     Text("Total records: ${rows.size}")
                     if (ages.isNotEmpty()) {
                         Text("Average age: ${"%.1f".format(ages.average())}")
@@ -365,6 +408,8 @@ fun HomeScreen(
                     if (domains.isNotEmpty()) {
                         Text("Top mail domains: " + domains.joinToString(", ") { "${it.key} (${it.value})" })
                     }
+                    Text("Database file : $DB_FILE (${File(context.filesDir, DB_FILE).length()} bytes)")
+                    Text("Last saved: ${savedTimeText(File(context.filesDir, DB_FILE), password)}")
                 }
             },
             confirmButton = { TextButton(onClick = { showStats = false }) { Text("Close") } }
@@ -377,7 +422,7 @@ fun HomeScreen(
             onDismiss = { showPassword = false },
             onChange = { newPw ->
                 vault.save(rows, newPw)
-                vault.deleteBackup()
+                deleteBackupFile(File(context.filesDir, "$DB_FILE.bak"))
                 onPasswordChange(newPw)
                 showPassword = false
                 toast("Password changed.")

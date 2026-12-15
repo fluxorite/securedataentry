@@ -1,0 +1,2 @@
+-keepattributes Signature, *Annotation*, InnerClasses, EnclosingMethod
+-keep class com.dataentry.app.** { *; }

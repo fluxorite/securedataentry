@@ -1,5 +1,7 @@
 Build command:
-gradle assembleDebug --console=plain
+gradle assembleRelease --console=plain
 
 APK output:
-app/build/outputs/apk/debug/app-debug.apk
+app/build/outputs/apk/release/app-release-unsigned.apk
+
+Note: The unsigned APK cannot be installed. Sign it with your own key first.

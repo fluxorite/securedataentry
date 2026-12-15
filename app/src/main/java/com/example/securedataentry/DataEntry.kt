@@ -22,6 +22,7 @@ const val MAGENTA = "\u001B[35m"
 const val CYAN = "\u001B[36m"
 
 const val DB_FILE = "data_entry.enc"
+const val MIN_PASSWORD_LENGTH = 8
 val HEADERS = listOf("Name", "Age", "Address", "Mobile", "Mail", "Others")
 
 // Menu option -> text shown in the "What next?" prompt for repeating that option
@@ -172,7 +173,7 @@ fun entryFields(rows: List<List<String>>): List<Field> = listOf(
             else if (rows.any { r -> r[4].equals(it, ignoreCase = true) }) "This email already exists."
             else null
         }),
-    Field("Others", "optional, leave blank to skip",
+    Field("Others", "optional, press Enter to skip",
         { it.trim() },
         { null })
 )
@@ -248,7 +249,8 @@ fun printBanner() {
     println("$CYAN$BOLD======================================$RESET")
     println("$CYAN$BOLD     SECURE DATA ENTRY TERMINAL      $RESET")
     println("$CYAN$BOLD======================================$RESET")
-    println("${MAGENTA}✨ Author: HANSRAJ BHOLA$RESET\n")
+    println("${MAGENTA}Author: Hansraj Bhola$RESET")
+    println("${MAGENTA}Repo: https://github.com/fluxorite/securedataentry$RESET\n")
 }
 
 fun printMenu() {
@@ -637,14 +639,6 @@ fun actStats(s: Session): Boolean {
     if (domains.isNotEmpty()) {
         println("${GREEN}Top mail domains:$RESET " + domains.joinToString(", ") { "${it.key} (${it.value})" })
     }
-    val f = File(DB_FILE)
-    if (f.exists()) {
-        println("${GREEN}Database file :$RESET ${f.name} (${f.length()} bytes)")
-        println("${GREEN}Last saved    :$RESET ${java.util.Date(f.lastModified())}")
-        val stamp = java.text.SimpleDateFormat("dd MMM yyyy, hh:mm a").format(java.util.Date(f.lastModified()))
-        println("${GREEN}Last saved    :$RESET $stamp")
-    }
-    if (File("$DB_FILE.bak").exists()) println("${GREEN}Backup file   :$RESET $DB_FILE.bak")
     return true
 }
 
@@ -739,8 +733,20 @@ fun main() {
     }
 }
 
-const val MIN_PASSWORD_LENGTH = 8
+fun dbInfoLines(file: File, bakFile: File): List<String> {
+    val lines = mutableListOf<String>()
+    if (file.exists()) {
+        lines.add("Database file : ${file.name} (${file.length()} bytes)")
+        val stamp = java.text.SimpleDateFormat("dd MMM yyyy, hh:mm a")
+            .format(java.util.Date(file.lastModified()))
+        lines.add("Last saved    : $stamp")
+    }
+    return lines
+}
 
+fun deleteBackupFile(bakFile: File) {
+    if (bakFile.exists()) bakFile.delete()
+}
 class Vault(private val file: File) {
     private val bakFile = File("${file.path}.bak")
     private val tmpFile = File("${file.path}.tmp")
@@ -749,7 +755,7 @@ class Vault(private val file: File) {
 
     fun save(rows: List<List<String>>, password: CharArray) {
         file.parentFile?.mkdirs()
-        tmpFile.writeBytes(encrypt(toCsv(rows), password))
+        tmpFile.writeBytes(encrypt(savedHeader() + toCsv(rows), password))
         if (file.exists()) {
             Files.copy(file.toPath(), bakFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
         }
@@ -760,7 +766,7 @@ class Vault(private val file: File) {
         if (!file.exists()) return emptyList()
         return try {
             val plain = decrypt(file.readBytes(), password) ?: return null
-            parseCsv(plain).drop(1).map { normalizeRow(it) }
+            parseCsv(stripSavedLine(plain)).drop(1).map { normalizeRow(it) }
         } catch (_: Exception) {
             null
         }
@@ -785,4 +791,17 @@ fun importRows(text: String, existing: MutableList<List<String>>): Pair<Int, Lis
         }
     }
     return added to problems
+}
+
+fun savedHeader(): String = "#saved=" + System.currentTimeMillis() + "\n"
+
+fun stripSavedLine(text: String): String =
+    if (text.startsWith("#saved=")) text.substringAfter('\n') else text
+
+fun savedTimeText(file: File, password: CharArray): String {
+    if (!file.exists()) return "Unknown"
+    val plain = try { decrypt(file.readBytes(), password) } catch (_: Exception) { null } ?: return "Unknown"
+    val line = plain.lineSequence().firstOrNull { it.startsWith("#saved=") } ?: return "Unknown"
+    val millis = line.removePrefix("#saved=").trim().toLongOrNull() ?: return "Unknown"
+    return java.text.SimpleDateFormat("dd MMM yyyy, hh:mm a").format(java.util.Date(millis))
 }

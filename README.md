@@ -1,6 +1,6 @@
 <div align="center">
 
-# 📱 SecureDataEntry 1.1 (Android App)
+# 📱 SecureDataEntry (Android App)
 
 **Offline Local Vault & Record Manager for Android**
 
@@ -21,7 +21,8 @@
 - Always keep a regular **CSV backup (`Export CSV`)** inside the app beforehand.
 - Importing a CSV file adds valid records and encrypts them into the app's local vault.
 - **Note:** Files created with `Export CSV (not encrypted)` are **not encrypted**, so store them in a safe place.
-
+- Uninstalling the app or clearing its data permanently deletes all your data.
+  It cannot be recovered without a CSV backup.
 ---
 
 ## ✨ Overview
@@ -53,7 +54,7 @@
 | **Name** | Letters only, min 2 characters | Required |
 | **Age** | Number between 1 and 120 | Required |
 | **Address** | Min 3 characters | Required |
-| **Mobile** | 10 digits, starts with 6-9 (`+91` allowed) | Required |
+| **Mobile** | 10 digits, starts with 6-9 (no need to type `+91`) | Required |
 | **Mail** | Valid email format (e.g., `name@gmail.com`) | Required |
 | **Others** | Optional notes / details | Optional |
 
@@ -65,6 +66,7 @@
 - **Export CSV (not encrypted):** Export records to an unencrypted CSV file.
 - **Change password:** Change the existing password.
 - **Lock:** Lock the app.
+- **Recent Changes:** View the last 5 changes made in the current session (what was added, edited, or deleted); stored in RAM only and cleared automatically when exiting the app.
 
 ---
 
@@ -73,32 +75,42 @@
 **Project Structure:**
 
 ```
-.
-├── app
-│   ├── build.gradle.kts
-│   └── src
-│       └── main
-│           ├── AndroidManifest.xml
-│           ├── java
-│           │   └── com
-│           │       └── example
-│           │           └── securedataentry
-│           │               ├── DataEntry.kt
-│           │               └── MainActivity.kt
-│           └── res
-│               └── drawable
-│                   └── ic_launcher.xml
 ├── BUILD.txt
-├── build.gradle.kts
-├── settings.gradle.kts
 ├── LICENSE
-└── README.md
+├── README.md
+├── app
+│   ├── build.gradle.kts
+│   ├── proguard-rules.pro
+│   └── src
+│       └── main
+│           ├── AndroidManifest.xml
+│           ├── java
+│           │   └── com
+│           │       └── example
+│           │           └── securedataentry
+│           │               ├── DataEntry.kt
+│           │               ├── MainActivity.kt
+│           │               └── RecentChanges.kt
+│           └── res
+│               ├── drawable
+│               │   ├── ic_launcher.xml
+│               │   ├── ic_launcher_background.xml
+│               │   └── ic_launcher_foreground.xml
+│               └── mipmap-anydpi-v26
+│                   └── ic_launcher.xml
+├── build.gradle.kts
+├── gradle.properties
+└── settings.gradle.kts
 ```
 
 **Build:**
 
 ```
-gradle assembleDebug --console=plain
+gradle assembleRelease --console=plain
+```
+
+```
+app/build/outputs/apk/release/app-release-unsigned.apk
 ```
 
 **APK Release:** The `.apk` release is available in the **Releases** section.
@@ -106,4 +118,4 @@ gradle assembleDebug --console=plain
 ---
 
 **Author:** HANSRAJ
-**Repository:** https://github.com/fluxorite/securedataentry
+**Repository:** https://github.com/fluxorite/dataentry-kt

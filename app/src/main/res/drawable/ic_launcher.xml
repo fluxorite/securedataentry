@@ -11,18 +11,24 @@
     <path
         android:fillColor="#5B3FA8"
         android:pathData="M54,10C26,10 10,36 10,54c0,28 16,44 44,44s44,-16 44,-44C98,36 82,10 54,10z" />
-    <!-- Inner Lock Body -->
-    <path
-        android:fillColor="#F3EDE0"
-        android:pathData="M38,48h32v36h-32z" />
-    <!-- Lock Shackle (U-shape) -->
-    <path
-        android:strokeColor="#F3EDE0"
-        android:strokeWidth="6"
-        android:strokeLineCap="round"
-        android:pathData="M41,48v-10a13,13 0 0,1 26,0v10" />
-    <!-- Keyhole Dot -->
-    <path
-        android:fillColor="#3E2A7A"
-        android:pathData="M54,66a4,4 0 1,0 0,8a4,4 0 1,0 0,-8z" />
+    <group
+        android:scaleX="1.3"
+        android:scaleY="1.3"
+        android:pivotX="54"
+        android:pivotY="54">
+        <!-- Inner Lock Body -->
+        <path
+            android:fillColor="#F3EDE0"
+            android:pathData="M38,48h32v36h-32z" />
+        <!-- Lock Shackle (U-shape) -->
+        <path
+            android:strokeColor="#F3EDE0"
+            android:strokeWidth="6"
+            android:strokeLineCap="round"
+            android:pathData="M41,48v-10a13,13 0 0,1 26,0v10" />
+        <!-- Keyhole Dot -->
+        <path
+            android:fillColor="#3E2A7A"
+            android:pathData="M54,66a4,4 0 1,0 0,8a4,4 0 1,0 0,-8z" />
+    </group>
 </vector>
