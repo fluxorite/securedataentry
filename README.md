@@ -118,4 +118,4 @@ app/build/outputs/apk/release/app-release-unsigned.apk
 ---
 
 **Author:** HANSRAJ
-**Repository:** https://github.com/fluxorite/dataentry-kt
+**Repository:** https://github.com/fluxorite/securedataentry
